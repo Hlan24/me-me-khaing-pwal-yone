@@ -538,6 +538,220 @@
     }
   }
 </style>
+  <style id="tablet-workflow-layout-fix">
+  /*
+    Tablet / iPad အတွက် အိတ်ချိန်နှင့်ငွေရှင်း Workflow Layout
+    ဒေတာနှင့်တွက်ချက်မှု Logic မပြောင်းပါ
+  */
+
+  @media (max-width:1180px) {
+    html,
+    body {
+      max-width:100%;
+      overflow-x:hidden;
+    }
+
+    /*
+      iPad တွင် Sidebar က နေရာမယူဘဲ
+      Menu ခလုတ်နှိပ်မှသာ ဘေးမှထွက်လာမည်
+    */
+    .app {
+      display:block;
+    }
+
+    .side {
+      position:fixed;
+      z-index:50;
+      top:0;
+      bottom:0;
+      left:-270px;
+      width:250px;
+      height:100dvh;
+      transition:left .25s ease;
+      box-shadow:12px 0 35px rgba(45,23,26,.28);
+    }
+
+    .side.open {
+      left:0;
+    }
+
+    body.sidebar-open {
+      overflow:hidden;
+    }
+
+    .sidebar-overlay {
+      display:block;
+      position:fixed;
+      z-index:49;
+      inset:0;
+      border:0;
+      background:rgba(45,23,26,.48);
+      backdrop-filter:blur(2px);
+      cursor:pointer;
+    }
+
+    .main {
+      min-width:0;
+      padding:0 20px 38px;
+    }
+
+    .mobile-menu {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      min-width:44px;
+      min-height:44px;
+      padding:9px;
+    }
+
+    .top {
+      min-height:68px;
+      height:auto;
+    }
+
+    .top p {
+      display:none;
+    }
+
+    /*
+      အိတ်ချိန်၊ ရောင်း/အပ်ခွဲခြင်း၊ ငွေရှင်းမှုကို
+      tablet တွင် အောက်အပေါ် full-width လုပ်မည်
+    */
+    .live-layout,
+    .settlement-grid,
+    .consignment-layout,
+    .ops-grid {
+      grid-template-columns:minmax(0,1fr);
+      gap:14px;
+    }
+
+    .phone-shell {
+      width:100%;
+      max-width:460px;
+      min-width:0;
+      margin:0 auto;
+    }
+
+    .sync-card,
+    .settlement-card,
+    .consignment-card,
+    .settlement-section,
+    .settlement-controls {
+      min-width:0;
+    }
+
+    /*
+      ငွေရှင်း input များကို tablet တွင်
+      နှစ်ကွက်စီသာပြမည်
+    */
+    .settlement-fields,
+    .consignment-form {
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:10px;
+    }
+
+    .settlement-field,
+    .field {
+      min-width:0;
+    }
+
+    .settlement-field input,
+    .settlement-field select,
+    .field input,
+    .field select {
+      min-width:0;
+      max-width:100%;
+    }
+
+    .amount-card {
+      position:static;
+      width:100%;
+    }
+
+    .panel-head,
+    .sync-head,
+    .history-detail-head {
+      align-items:flex-start;
+      flex-wrap:wrap;
+      gap:10px;
+    }
+
+    /*
+      Panel တစ်ခုလုံးကို ဘေးမဆွဲရပါ။
+      Table ရှိသော box သီးသန့်တွင်သာ scroll ခွင့်ပေးမည်။
+    */
+    .panel {
+      overflow:visible;
+      min-width:0;
+    }
+
+    .history-table-wrap,
+    .sync-table-wrap,
+    .consignment-table-wrap,
+    .chili-table-wrap,
+    .ops-table-wrap,
+    .debt-preview-table,
+    .farmer-table-wrap,
+    .master-table-wrap,
+    .product-catalog-table {
+      max-width:100%;
+      overflow-x:auto;
+      overflow-y:visible;
+      -webkit-overflow-scrolling:touch;
+    }
+
+    /*
+      အလုပ်လုပ်သော button များကို tablet တွင်
+      လက်ချောင်းနှိပ်ရလွယ်အောင် ကြီးပေးမည်
+    */
+    .settlement-actions .btn,
+    .consignment-actions .btn,
+    .sync-actions .btn {
+      min-height:48px;
+    }
+  }
+
+  /*
+    ဖုန်းအကျယ်တွင် input တစ်ကွက်စီပြမည်
+  */
+  @media (max-width:720px) {
+    .main {
+      padding:0 16px 35px;
+    }
+
+    .settlement-fields,
+    .consignment-form {
+      grid-template-columns:1fr;
+    }
+
+    .consignment-summary,
+    .active-metrics,
+    .chili-summary,
+    .cash-board,
+    .advance-preview {
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+
+    .panel-head {
+      display:flex;
+      flex-direction:column;
+      align-items:stretch;
+    }
+
+    .panel-head > .btn,
+    .panel-head .btn {
+      width:100%;
+    }
+
+    .history-pagination {
+      justify-content:space-between;
+    }
+
+    .history-pagination .btn {
+      min-height:44px;
+    }
+  }
+</style>
 </head>
 <body>
 <div class="app">
