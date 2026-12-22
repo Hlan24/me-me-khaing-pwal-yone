@@ -953,7 +953,7 @@ active          BOOLEAN</code></div></div>
         <div class="panel-head"><div><h3>စိုက်ထုတ်လက်ကျန် အစိတ်အပိုင်းလိုက် ပြန်ဆပ်ရန်</h3><span style="font-size:11px;color:var(--muted)">ဥပမာ — မြေဆီ ၁၀ အိတ်ယူထားရာမှ ၂ အိတ်ဖိုးကို အရင်ရှင်းနိုင်သည်</span></div><span class="printer-status">🖨 RP ဘောင်ချာ</span></div>
         <form id="advanceRepayForm" class="ops-form">
           <div class="field"><label>တောင်သူ</label><select id="repayAdvanceFarmer"></select></div>
-          <div class="field"><label>ဆပ်သည့်ရက်</label><input id="repayDate" type="date" value="2026-08-05"></div>
+          <div class="field"><label>တကယ်လက်ခံသည့်ရက်</label><input id="repayDate" type="date" value="2026-08-05"></div>
           <div class="field full"><label>ရှင်းမည့် စိုက်ထုတ်စာရင်း</label><select id="repayAdvanceLot"></select></div>
           <div class="field" id="repayGoodsField"><label>ယခုဆပ်မည့် အရေအတွက်</label><input id="repayQty" type="number" min="1" step="1" value="2"></div>
           <div class="field hidden" id="repayCashField"><label>ယခုဆပ်မည့် အရင်းငွေ (ကျပ်)</label><input id="repayPrincipal" type="number" min="1" step="1" value="100000"></div>
@@ -2250,7 +2250,7 @@ function formatAdvanceDate(value){let stamp=dateSerial(value);return Number.isFi
 function formatAdvanceVoucherDate(value){let stamp=dateSerial(value);if(!Number.isFinite(stamp))return'—';let date=new Date(stamp);return[date.getUTCDate(),date.getUTCMonth()+1,date.getUTCFullYear()].map(mm).join('.')}
 function syncRepaymentFarmers(){let current=repayAdvanceFarmer.value,farmerMap=new Map();advanceLots.filter(lot=>refreshAdvanceStatus(lot)!=='PAID').forEach(lot=>farmerMap.set(lot.customerId,lot.farmerName));let options=[...farmerMap.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([customerId,name])=>({value:customerId+'|'+name,text:name}));repayAdvanceFarmer.innerHTML=options.length?options.map(option=>`<option value="${safeText(option.value)}">${safeText(option.value.split('|')[0]+' · '+option.text)}</option>`).join(''):'<option value="">ဆပ်ရန် တောင်သူမရှိပါ</option>';if(options.some(option=>option.value===current))repayAdvanceFarmer.value=current;syncRepaymentLots()}
 function syncRepaymentLots(){let customerId=(repayAdvanceFarmer.value||'').split('|')[0],lots=openAdvanceLots(customerId),current=repayAdvanceLot.value;repayAdvanceLot.innerHTML=lots.length?lots.map(lot=>`<option value="${safeText(lot.id)}">${safeText(lot.id+' · '+lot.issuedDate+' · '+lot.itemName+' · '+advanceLotDescription(lot))}</option>`).join(''):'<option value="">ဆပ်ရန် လက်ကျန်မရှိပါ</option>';repayAdvanceLot.disabled=!lots.length;if(lots.some(lot=>lot.id===current))repayAdvanceLot.value=current;let selected=repayAdvanceLot.value,changed=repayAdvanceLot.dataset.activeLot!==selected;prepareRepaymentLot(changed)}
-function prepareRepaymentLot(resetAmount=false){let lot=advanceLots.find(item=>item.id===repayAdvanceLot.value);repayAdvanceLot.dataset.activeLot=lot?.id||'';repayGoodsField.classList.toggle('hidden',!lot||lot.type!=='GOODS');repayCashField.classList.toggle('hidden',!lot||lot.type!=='CASH');repayDate.min=todayIso();if(lot){repayQty.min=lot.wholeUnits?'1':'0.001';repayQty.step=lot.wholeUnits?'1':'0.001'}if(lot&&resetAmount){if(lot.type==='GOODS')repayQty.value=String(Math.min(1,lot.remainingQty));else repayPrincipal.value=String(Math.min(100000,lot.remainingPrincipal))}repaymentCalculation()}
+function prepareRepaymentLot(resetAmount=false){let lot=advanceLots.find(item=>item.id===repayAdvanceLot.value);repayAdvanceLot.dataset.activeLot=lot?.id||'';repayGoodsField.classList.toggle('hidden',!lot||lot.type!=='GOODS');repayCashField.classList.toggle('hidden',!lot||lot.type!=='CASH');repayDate.min='';if(lot){repayQty.min=lot.wholeUnits?'1':'0.001';repayQty.step=lot.wholeUnits?'1':'0.001'}if(lot&&resetAmount){if(lot.type==='GOODS')repayQty.value=String(Math.min(1,lot.remainingQty));else repayPrincipal.value=String(Math.min(100000,lot.remainingPrincipal))}repaymentCalculation()}
 function repaymentCalculation(){let lot=advanceLots.find(item=>item.id===repayAdvanceLot.value),paymentDate=repayDate.value,errors=[],days=0,selectedPrincipal=0,selectedQty=null,remainingPrincipal=0,remainingQty=null;if(!lot)errors.push('ရွေးထားသောတောင်သူတွင် ဆပ်ရန် စိုက်ထုတ်လက်ကျန်မရှိပါ');if(lot){let issueStamp=dateSerial(lot.issuedDate),paymentStamp=dateSerial(paymentDate),todayStamp=dateSerial(todayIso());if(!Number.isFinite(paymentStamp))errors.push('ဆပ်သည့်ရက်ကို ရွေးပါ');else{if(paymentStamp<issueStamp)errors.push('ဆပ်သည့်ရက်သည် ထုတ်ပေးသည့်ရက် မတိုင်မီ မဖြစ်ရပါ');if(paymentStamp!==todayStamp)errors.push('ငွေစာရင်းတင်သည့်ရက်ကို ယနေ့ Business Date ဖြင့်သာ ထည့်ပါ')}days=Number.isFinite(paymentStamp)?elapsedDays(lot.issuedDate,paymentDate):0;if(lot.type==='GOODS'){selectedQty=Number(repayQty.value);if(!Number.isFinite(selectedQty)||selectedQty<=0)errors.push('ယခုဆပ်မည့် ပစ္စည်းအရေအတွက်ကို သုညထက်ကြီးအောင် ထည့်ပါ');if(Number.isFinite(selectedQty)&&selectedQty>lot.remainingQty+0.0001)errors.push('ယခုဆပ်မည့်အရေအတွက်သည် လက်ကျန် '+mm(lot.remainingQty)+' '+lot.unit+' ထက် မကျော်ရပါ');let closesLot=Number.isFinite(selectedQty)&&Math.abs(selectedQty-lot.remainingQty)<=0.0001;selectedPrincipal=Number.isFinite(selectedQty)?(closesLot?lot.remainingPrincipal:Math.round(selectedQty*lot.unitPrice)):0;if(selectedPrincipal>lot.remainingPrincipal)errors.push('ရွေးထားသော ပစ္စည်းတန်ဖိုးသည် လက်ကျန်အရင်းထက် မကျော်ရပါ');remainingQty=Math.max(0,lot.remainingQty-(Number.isFinite(selectedQty)?selectedQty:0));remainingPrincipal=Math.max(0,lot.remainingPrincipal-selectedPrincipal)}else{selectedPrincipal=Math.round(Number(repayPrincipal.value));if(!Number.isFinite(selectedPrincipal)||selectedPrincipal<=0)errors.push('ယခုဆပ်မည့် အရင်းငွေကို သုညထက်ကြီးအောင် ထည့်ပါ');if(Number.isFinite(selectedPrincipal)&&selectedPrincipal>lot.remainingPrincipal)errors.push('ယခုဆပ်မည့်အရင်းသည် လက်ကျန်အရင်းထက် မကျော်ရပါ');remainingPrincipal=Math.max(0,lot.remainingPrincipal-(Number.isFinite(selectedPrincipal)?selectedPrincipal:0))}}selectedPrincipal=Math.max(0,selectedPrincipal||0);let halfMonthSteps=advanceInterestHalfMonthSteps(days),monthUnits=halfMonthSteps/2,interest=lot?simpleAdvanceInterest(selectedPrincipal,lot.monthlyRate,days):0,total=selectedPrincipal+interest;repayIssueOutput.textContent=lot?formatAdvanceDate(lot.issuedDate):'—';repayDaysOutput.textContent=mm(days)+' ရက် · '+advanceInterestPeriodLabel(days);repayPrincipalOutput.textContent=signedMoney(selectedPrincipal);repayInterestOutput.textContent=signedMoney(interest);repayTotalOutput.textContent=signedMoney(total);repayRemainingOutput.textContent=lot?(lot.type==='GOODS'?mm(Math.max(0,remainingQty))+' '+lot.unit+' / '+signedMoney(Math.max(0,remainingPrincipal)):signedMoney(Math.max(0,remainingPrincipal))):'—';repayValidation.style.display=errors.length?'block':'none';repayValidation.innerHTML=errors.map(error=>'• '+safeText(error)).join('<br>');let valid=Boolean(lot)&&errors.length===0&&selectedPrincipal>0;saveAdvanceRepayment.disabled=dayClosed||!valid||repaymentSaving;return{valid,lot,paymentDate,days,halfMonthSteps,monthUnits,selectedQty,selectedPrincipal,interest,total,remainingPrincipal,remainingQty,errors}}
 const advanceFarmerSummaryPanelEl =
   document.getElementById('advanceFarmerSummaryPanel');
@@ -4420,7 +4420,7 @@ function applyPilotWriteGuards(){PILOT_LOCKED_WRITE_IDS.forEach(id=>{let element
 document.addEventListener('click',event=>{let locked=event.target.closest?.('[data-pilot-write="locked"]');if(!locked)return;event.preventDefault();event.stopImmediatePropagation();pilotWriteLockedMessage()},true);
 document.addEventListener('submit',event=>{if(event.target.matches?.('[data-pilot-write="locked"]')){event.preventDefault();event.stopImmediatePropagation();pilotWriteLockedMessage()}},true);
 document.querySelectorAll('[data-save]').forEach(x=>x.onclick=showToast);
-let initialToday=todayIso();advanceDate.value=initialToday;advanceDate.min=initialToday;advanceDate.max=initialToday;repayDate.value=initialToday;repayDate.min=initialToday;repayDate.max=initialToday;applyProductDefaults();syncInputSaleProducts(true);syncInputSaleReference();loan();initializeConsignmentUi();renderBags();renderOperations();applyPilotWriteGuards();initializeMarketPriceModule().catch(error=>{setMarketValidation('PC Local ဈေးနှုန်းမှတ်တမ်း ဖွင့်မရပါ · '+String(error?.message||error));console.error('Market price initialization failed',error)});initializeWeighingOfflineQueue().then(()=>initializeSupabaseIntegration()).catch(error=>{setSupabaseState('ERROR',supabaseFriendlyError(error));console.error('Weighing/Supabase initialization failed',error)});
+let initialToday=todayIso();advanceDate.value=initialToday;advanceDate.min=initialToday;advanceDate.max=initialToday;repayDate.value=initialToday;repayDate.min='';repayDate.max=initialToday;applyProductDefaults();syncInputSaleProducts(true);syncInputSaleReference();loan();initializeConsignmentUi();renderBags();renderOperations();applyPilotWriteGuards();initializeMarketPriceModule().catch(error=>{setMarketValidation('PC Local ဈေးနှုန်းမှတ်တမ်း ဖွင့်မရပါ · '+String(error?.message||error));console.error('Market price initialization failed',error)});initializeWeighingOfflineQueue().then(()=>initializeSupabaseIntegration()).catch(error=>{setSupabaseState('ERROR',supabaseFriendlyError(error));console.error('Weighing/Supabase initialization failed',error)});
 /* --------------------------------------------------------------------------
    Farmer 360 Account Statement
    -------------------------------------------------------------------------- */
@@ -5993,19 +5993,19 @@ farmerStatementEl(
     const lines = [];
 
     const paymentStamp = dateSerial(paymentDate);
-    const businessStamp = dateSerial(todayIso());
+    const businessStamp = dateSerial(openBusinessDate);
 
     if (!farmer) {
       errors.push('တောင်သူကို ရွေးပါ');
     }
 
     if (!Number.isFinite(paymentStamp)) {
-      errors.push('ဆပ်သည့်ရက်ကို ရွေးပါ');
-    } else if (paymentStamp !== businessStamp) {
-      errors.push(
-        'ငွေစာရင်းတင်သည့်ရက်ကို ယနေ့ Server Business Date ဖြင့်သာ ထည့်ပါ'
-      );
-    }
+  errors.push('တကယ်လက်ခံသည့်ရက်ကို ရွေးပါ');
+} else if (paymentStamp > businessStamp) {
+  errors.push(
+    'တကယ်လက်ခံသည့်ရက်သည် ယနေ့ Server Business Date ထက် နောက်မကျရပါ'
+  );
+}
 
     if (
       !['CASH', 'BANK', 'MOBILE'].includes(
@@ -6440,9 +6440,10 @@ farmerStatementEl(
             }
       )),
 
-      p_payment_method: repayPaymentMethod.value,
-      p_payment_reference: repayReference.value.trim() || null,
-      p_notes: null
+      p_payment_date: payment.paymentDate,
+p_payment_method: repayPaymentMethod.value,
+p_payment_reference: repayReference.value.trim() || null,
+p_notes: null
     };
 
     const requestId = financeRequestId(
