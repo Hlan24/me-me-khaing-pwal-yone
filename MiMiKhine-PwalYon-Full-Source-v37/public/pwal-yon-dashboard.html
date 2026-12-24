@@ -1143,7 +1143,7 @@ active          BOOLEAN</code></div></div>
           <div class="form-actions"><button class="btn" id="previewWholesaleSaleVoucher" type="button">🖨 ဂိုဒေါင်အရောင်းဘောင်ချာ စမ်းထုတ်ရန်</button><button class="btn primary" id="saveSale" type="button">🖨 Stock နှုတ်ပြီး အရောင်းဘောင်ချာထုတ်ရန်</button></div>
         </div>
         <div class="panel" id="warehouseInventoryPanel"><div class="panel-head"><div><h3>လက်ရှိ သီးနှံ Stock</h3><span style="font-size:11px;color:var(--muted)">အဝင် − အရောင်း/အထွက် = လက်ကျန်</span></div><span class="pill">ပိဿာ / ÷၃၀</span></div><div class="ops-table-wrap"><table><thead><tr><th>သီးနှံ</th><th>ပိဿာ</th><th>အိတ်ညီမျှ</th><th>အခြေအနေ</th></tr></thead><tbody id="warehouseFullStockBody"></tbody></table></div></div></div>
-      <div class="panel" id="stockMovementPanel" style="margin-top:16px"><div class="panel-head"><div><h3>Stock Movement Ledger</h3><span style="font-size:11px;color:var(--muted)">အဝင်၊ အထွက်နှင့် Reference ကို မဖျက်ဘဲ မှတ်တမ်းထားမည်</span></div><span class="pill" id="stockMovementCount">၀ စာရင်း</span></div><div class="ops-table-wrap"><table class="ops-table"><thead><tr><th>အချိန်</th><th>Reference</th><th>သီးနှံ</th><th>အမျိုးအစား</th><th>အဝင်</th><th>အထွက်</th><th>လက်ကျန်</th></tr></thead><tbody id="stockMovementBody"></tbody></table></div></div>
+      <div class="panel" id="stockMovementPanel" style="margin-top:16px"><div class="panel-head"><div><h3>Stock Movement Ledger</h3><span style="font-size:11px;color:var(--muted)">အဝင်၊ အထွက်နှင့် Reference ကို မဖျက်ဘဲ မှတ်တမ်းထားမည်</span></div><span class="pill" id="stockMovementCount">၀ စာရင်း</span></div><div class="ops-table-wrap"><table class="ops-table"><thead>   <tr>     <th>အချိန်</th>     <th>Reference</th>     <th>တောင်သူ / ဝယ်သူ</th>     <th>သီးနှံ</th>     <th>အမျိုးအစား</th>     <th>အဝင်</th>     <th>အထွက်</th>     <th>လက်ကျန်</th>   </tr> </thead><tbody id="stockMovementBody"></tbody></table></div></div>
     </section>
     <section class="view" id="accounts">
       <div class="ops-stats"><div class="ops-stat"><small>မနက်ဖွင့် ငွေသား</small><b id="cashOpeningStat">ကျပ် ၀</b><span>ပထမနေ့ သို့မဟုတ် နောက်နေ့ ဆက်လက်ဖွင့်ငွေ</span></div><div class="ops-stat"><small>ယနေ့ Server ငွေသား Net</small><b id="cashExpectedStat">ကျပ် ၀</b><span>ယနေ့ ငွေသားဝင် − ငွေသားထွက်</span></div><div class="ops-stat"><small>မပြီးသေးသော လုပ်ငန်း</small><b id="pendingOpsStat">၀</b><span>နေ့ပိတ်မတိုင်မီ ရှင်းရန်</span></div><div class="ops-stat"><small>နေ့စာရင်း အခြေအနေ</small><b id="dayCloseState">Server စောင့်နေသည်</b><span id="dayCloseHint">Owner Login ဝင်ပြီး Server Day Close ကိုဖတ်ပါ</span></div></div>
@@ -1667,7 +1667,55 @@ function pendingOperations(){if(!bags.length)return[];let c=customerInfo(),a=act
 function addStockMovement({code,name,type,inCenti=0,outCenti=0,ref}){let item=warehouseStock[code];stockMovements.unshift({time:new Date().toLocaleTimeString('my-MM',{hour:'2-digit',minute:'2-digit'}),ref,code,name,type,inCenti,outCenti,balanceCenti:item?item.centi:0})}
 function syncSaleCropOptions(){let current=saleCrop.value,options=Object.entries(warehouseStock).map(([code,item])=>`<option value="${code}">${safeText(item.name)} · ${viss(item.centi)} ပိဿာ</option>`).join('');if(saleCrop.innerHTML!==options)saleCrop.innerHTML=options;if(current&&warehouseStock[current])saleCrop.value=current}
 function saleCalculation(){let item=warehouseStock[saleCrop.value],weightRaw=Number(saleWeight.value),weightCenti=Number.isFinite(weightRaw)&&weightRaw>0?Math.round(weightRaw*100):0,actualRaw=Number(saleActualBags.value),actualBags=Number.isInteger(actualRaw)&&actualRaw>0?actualRaw:0,divisor=Math.max(1,Number(salePricingUnit.value)||1),rate=Math.round(numberValue(saleRate)),gross=Math.round((weightCenti/100)/divisor*rate),labourRate=Math.round(numberValue(saleLabourRate)),labour=actualBags*labourRate,freight=Math.round(numberValue(saleFreight)),net=Math.max(0,gross+labour-freight),paid=Math.round(numberValue(salePaid)),balance=Math.max(0,net-paid);saleGrossOutput.textContent=signedMoney(gross);saleLabourOutput.textContent=signedMoney(labour);saleNetOutput.textContent=signedMoney(net);saleBalanceOutput.textContent=signedMoney(balance);return{item,weightCenti,actualBags,divisor,rate,gross,labourRate,labour,freight,net,paid,balance}}
-function renderStockOperations(){let entries=Object.entries(warehouseStock),total=entries.reduce((sum,[,item])=>sum+item.centi,0);opsStockWeight.textContent=viss(total)+' ပိဿာ';opsStockBags.textContent=new Intl.NumberFormat('my-MM',{minimumFractionDigits:2,maximumFractionDigits:2}).format(total/3000)+' အိတ်';opsSalesTotal.textContent=signedMoney(todaySalesValue);opsReceivable.textContent=signedMoney(buyerReceivable);warehouseFullStockBody.innerHTML=entries.map(([,item])=>`<tr><td><b>${safeText(item.name)}</b></td><td>${viss(item.centi)} ပိဿာ</td><td>${new Intl.NumberFormat('my-MM',{minimumFractionDigits:2,maximumFractionDigits:2}).format(item.centi/3000)} အိတ်</td><td><span class="pill ${item.centi<=0?'red':''}">${item.centi>0?'ရောင်းနိုင်':'Stock မရှိ'}</span></td></tr>`).join('');stockMovementCount.textContent=mm(stockMovements.length)+' စာရင်း';stockMovementBody.innerHTML=stockMovements.map(move=>`<tr><td>${typeof move.time==='string'?move.time:move.time.toLocaleTimeString('my-MM',{hour:'2-digit',minute:'2-digit'})}</td><td>${safeText(move.ref)}</td><td>${safeText(move.name)}</td><td>${move.type==='IN'?'အဝင်':move.type==='OUT'?'အထွက်':'အဖွင့်'}</td><td>${move.inCenti?viss(move.inCenti)+' ပိဿာ':'—'}</td><td>${move.outCenti?viss(move.outCenti)+' ပိဿာ':'—'}</td><td>${viss(move.balanceCenti)} ပိဿာ</td></tr>`).join('')}
+function renderStockOperations(){let entries=Object.entries(warehouseStock),total=entries.reduce((sum,[,item])=>sum+item.centi,0);opsStockWeight.textContent=viss(total)+' ပိဿာ';opsStockBags.textContent=new Intl.NumberFormat('my-MM',{minimumFractionDigits:2,maximumFractionDigits:2}).format(total/3000)+' အိတ်';opsSalesTotal.textContent=signedMoney(todaySalesValue);opsReceivable.textContent=signedMoney(buyerReceivable);warehouseFullStockBody.innerHTML=entries.map(([,item])=>`<tr><td><b>${safeText(item.name)}</b></td><td>${viss(item.centi)} ပိဿာ</td><td>${new Intl.NumberFormat('my-MM',{minimumFractionDigits:2,maximumFractionDigits:2}).format(item.centi/3000)} အိတ်</td><td><span class="pill ${item.centi<=0?'red':''}">${item.centi>0?'ရောင်းနိုင်':'Stock မရှိ'}</span></td></tr>`).join('');stockMovementCount.textContent=mm(stockMovements.length)+' စာရင်း';stockMovementBody.innerHTML = stockMovements.length
+  ? stockMovements.map(move => `
+    <tr>
+      <td>
+        ${typeof move.time === 'string'
+          ? move.time
+          : move.time.toLocaleTimeString('my-MM', {
+              hour: '2-digit',
+              minute: '2-digit'
+            })}
+      </td>
+
+      <td><b>${safeText(move.ref)}</b></td>
+
+      <td>
+        <b>${safeText(move.partyName || '—')}</b>
+        <small style="display:block;color:var(--muted)">
+          ${safeText(move.partyType || '—')}
+        </small>
+      </td>
+
+      <td>${safeText(move.name)}</td>
+
+      <td>
+        ${move.type === 'IN'
+          ? 'အဝင်'
+          : move.type === 'OUT'
+            ? 'အထွက်'
+            : 'အဖွင့်'}
+      </td>
+
+      <td>
+        ${move.inCenti ? viss(move.inCenti) + ' ပိဿာ' : '—'}
+      </td>
+
+      <td>
+        ${move.outCenti ? viss(move.outCenti) + ' ပိဿာ' : '—'}
+      </td>
+
+      <td>${viss(move.balanceCenti)} ပိဿာ</td>
+    </tr>
+  `).join('')
+  : `
+    <tr>
+      <td colspan="8" class="queue-empty">
+        Stock အဝင်/အထွက်စာရင်း မရှိသေးပါ
+      </td>
+    </tr>
+  `;
 function renderCashbook(){let summary=cashSummary();cashOpening.textContent=signedMoney(openingCashAmount);cashInTotal.textContent=signedMoney(summary.cashIn);inputSaleDayTotal.textContent=signedMoney(summary.productSales);farmerPayoutTotal.textContent=signedMoney(summary.farmerPayout);advanceCashTotal.textContent=signedMoney(summary.advances);expenseCashTotal.textContent=signedMoney(summary.expenses);cashExpected.textContent=signedMoney(summary.expected);cashOpeningStat.textContent=signedMoney(openingCashAmount);cashExpectedStat.textContent=signedMoney(summary.expected);cashbookBody.innerHTML=dailyCashEntries.length?dailyCashEntries.map(entry=>`<tr><td>${entry.time.toLocaleTimeString('my-MM',{hour:'2-digit',minute:'2-digit'})}</td><td>${safeText(entry.ref)}</td><td>${safeText(entry.label)}${entry.category==='DEBT_REPAYMENT'?`<small style="display:block;color:var(--muted)">အရင်း ${signedMoney(entry.principal)} · အတိုး ${signedMoney(entry.interest)}</small>`:''}</td><td>${methodLabels[entry.method]||entry.method}</td><td>${entry.direction==='IN'?signedMoney(entry.amount):'—'}</td><td>${entry.direction==='OUT'?signedMoney(entry.amount):'—'}</td><td><span class="pill">တင်ပြီး</span></td></tr>`).join(''):'<tr><td colspan="7" class="queue-empty">ယနေ့ ငွေသားလှုပ်ရှားမှု မရှိသေးပါ</td></tr>';let counted=Math.round(numberValue(countedCashInput)),variance=counted-summary.expected;closeVariance.textContent=(variance<0?'− ':'')+signedMoney(Math.abs(variance));closeVariance.style.color=variance===0?'#b8f2cb':'#ffd7d3'}
 function renderPendingQueue(){let pending=pendingOperations();pendingNavBadge.textContent=mm(pending.length);pendingOpsStat.textContent=mm(pending.length);pendingQueueCount.textContent=mm(pending.length);pendingQueueBody.innerHTML=pending.length?pending.map(item=>`<tr><td>${safeText(item.id)}</td><td>${safeText(item.farmer)}</td><td>${safeText(item.crop)}</td><td><span class="pill red">${item.status}</span></td><td><button class="btn" data-open-pending="${safeText(item.task)}">ဖွင့်ရန်</button></td></tr>`).join(''):'<tr><td colspan="5" class="queue-empty">မပြီးသေးသော Batch မရှိပါ</td></tr>'}
 function renderVoucherRegistry(){voucherCount.textContent=mm(voucherRegistry.length);voucherRegistryBody.innerHTML=voucherRegistry.length?voucherRegistry.map(item=>`<tr><td><b>${safeText(item.number)}</b><small style="display:block;color:var(--muted)">${item.date}</small></td><td>${safeText(item.title)}</td><td>${safeText(item.farmer)}</td><td>${safeText(item.total)}</td><td><span class="pill">Dialog ${mm(item.printCount)} ကြိမ်</span></td><td><button class="btn" data-reprint="${item.number}">ပြန်ထုတ်</button> <button class="btn" data-mark-printed="${item.number}">${item.status==='PRINTED'?'ထုတ်ပြီး':'ထုတ်ပြီးမှတ်'}</button></td></tr>`).join(''):'<tr><td colspan="6" class="queue-empty">ဘောင်ချာမှတ်တမ်း မရှိသေးပါ</td></tr>'}
@@ -2302,7 +2350,7 @@ async function loadConsignmentModule(){
     [...intakeAllocations,...(activeResult.data||[])].forEach(a=>intakeAllocationByBatch.set(a.batch_id,a));
     let location=consignmentLocation.value;consignmentLocation.innerHTML=consignmentLocations.map(row=>'<option value="'+safeText(row.location_id)+'">'+safeText(row.name)+'</option>').join('')||'<option value="">Active ဂိုဒေါင် မရှိပါ</option>';
     consignmentLocation.value=consignmentLocations.some(row=>row.location_id===location)?location:(consignmentLocations.find(row=>row.location_id==='WH-001')?.location_id||consignmentLocations[0]?.location_id||'');
-    intakeModuleReady=true;renderConsignmentBatchOptions();renderConsignmentLots();renderConsignmentSettlementOptions();renderConsignmentSettlementHistory();renderIntakeHistory();settlementCalculation();renderPendingQueue();
+    intakeModuleReady=true;renderConsignmentBatchOptions();renderConsignmentLots();renderConsignmentSettlementOptions();renderConsignmentSettlementHistory();renderIntakeHistory(); settlementCalculation(); renderPendingQueue(); renderOperations();
     return{pending:consignmentPendingBatches.length,lots:consignmentLots.length};
   }catch(error){
     if(sequence===intakeLoadSequence&&supabaseSessionUser?.id===userId){
@@ -4256,7 +4304,14 @@ function cropOpsStock(cropId,locationId){return cropOpsState.balances.filter(row
 function cropOpsApply(raw,source='SERVER',updatedAt=new Date().toISOString()){
   cropOpsState.balances=Array.isArray(raw?.balances)?raw.balances:[];cropOpsState.movements=Array.isArray(raw?.movements)?raw.movements:[];cropOpsState.settlements=Array.isArray(raw?.settlements)?raw.settlements:[];cropOpsState.sales=Array.isArray(raw?.sales)?raw.sales:[];cropOpsState.receivables=Array.isArray(raw?.receivables)?raw.receivables:[];cropOpsState.day=raw?.day||null;cropOpsState.source=source;cropOpsState.ready=true;cropOpsState.error='';cropOpsState.updatedAt=updatedAt;
   warehouseStock={};masterState.crops.filter(row=>row.active).forEach((row,index)=>{warehouseStock[row.crop_type_id]={name:row.name,centi:0,color:index%2?'#cf5a4a':'#a11d2f'}});cropOpsState.balances.forEach((row,index)=>{if(!warehouseStock[row.crop_type_id])warehouseStock[row.crop_type_id]={name:row.crop_name||row.crop_type_id,centi:0,color:index%2?'#cf5a4a':'#a11d2f'};warehouseStock[row.crop_type_id].centi+=cropOpsNumber(row.quantity_centi_pyitha)});
-  stockMovements=cropOpsState.movements.map(row=>({time:new Date(row.created_at),ref:row.movement_ref,code:row.crop_type_id,name:row.crop_name_snapshot,type:row.movement_type==='PURCHASE_IN'?'IN':'OUT',inCenti:row.movement_type==='PURCHASE_IN'?cropOpsNumber(row.quantity_delta_centi_pyitha):0,outCenti:row.movement_type==='WHOLESALE_OUT'?Math.abs(cropOpsNumber(row.quantity_delta_centi_pyitha)):0,balanceCenti:cropOpsNumber(row.quantity_after_centi_pyitha),locationId:row.location_id}));
+  const movementPartyByReference = new Map();  // CS ဘောင်ချာဖြင့် ပွဲရုံပိုင် Stock အဝင်လာသောအခါ တောင်သူအမည်ပြရန်
+  for (const row of cropOpsState.settlements) {   movementPartyByReference.set(String(row.settlement_ref), {     name: row.farmer_name_snapshot || row.customer_id || '—',     type: 'တောင်သူ'   }); } 
+  // တောင်သူပိုင် အပ်ပဲ ဖြတ်ငွေရှင်းပြီး Stock ဝင်လာသော CS ဘောင်ချာများ 
+  for (const row of consignmentSettlements) {   movementPartyByReference.set(String(row.settlement_ref), {     name: row.farmer_name_snapshot || row.customer_id || '—',     type: 'တောင်သူ'   }); } 
+  // SL ဘောင်ချာဖြင့် Stock အထွက်ဖြစ်သောအခါ ဝယ်သူအမည်ပြရန်
+  for (const row of cropOpsState.sales) {   movementPartyByReference.set(String(row.sale_ref), {     name: row.buyer_name || '—',     type: 'ဝယ်သူ'   }); }  stockMovements = cropOpsState.movements.map(row => {   const party = movementPartyByReference.get(String(row.movement_ref));    return {     time: new Date(row.created_at),     ref: row.movement_ref,     code: row.crop_type_id,     name: row.crop_name_snapshot,     type: row.movement_type === 'PURCHASE_IN' ? 'IN' : 'OUT',     inCenti:       row.movement_type === 'PURCHASE_IN'         ? cropOpsNumber(row.quantity_delta_centi_pyitha)         : 0,     outCenti:       row.movement_type === 'WHOLESALE_OUT'         ? Math.abs(cropOpsNumber(row.quantity_delta_centi_pyitha))         : 0,     balanceCenti: cropOpsNumber(row.quantity_after_centi_pyitha),     locationId: row.location_id,   
+                                                                                                                                                                                                                                                                                                        // Ledger တွင် အသစ်ပြမည့် source / party အချက်အလက်   
+                                                                                                                                                                                                                                                                                                        partyName: party?.name || '—',     partyType: party?.type || '—'   }; });
   let date=String(cropOpsState.day?.business_date||todayIso()).slice(0,10);todaySalesValue=cropOpsState.sales.filter(row=>String(row.business_date).slice(0,10)===date).reduce((sum,row)=>sum+cropOpsNumber(row.net_value_kyat),0);buyerReceivable=cropOpsState.receivables.filter(row=>row.status==='OPEN').reduce((sum,row)=>sum+cropOpsNumber(row.remaining_kyat),0);
   let locations=masterState.locations.filter(row=>row.active),locationOptions=locations.map(row=>`<option value="${safeText(row.location_id)}">${safeText(row.location_id+' · '+row.name)}</option>`).join('');for(let select of [saleLocation,chiliSettlementLocation]){let current=select.value;select.innerHTML=locationOptions||'<option value="">Active Stock Location မရှိပါ</option>';if(locations.some(row=>row.location_id===current))select.value=current;select.disabled=!locations.length}
   dayClosed=Boolean(cropOpsState.day?.is_closed);openingCashAmount=cropOpsNumber(cropOpsState.day?.opening_cash_kyat);if(!cropOpsState.day?.opening_cash_required||dayClosed)openingCashInput.value=String(openingCashAmount);if(dayClosed)countedCashInput.value=String(cropOpsNumber(cropOpsState.day?.counted_cash_kyat));
