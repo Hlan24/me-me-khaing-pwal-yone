@@ -2126,11 +2126,155 @@ function renderConsignmentSettlementHistory(){
   consignmentSettlementHistory.innerHTML=consignmentSettlements.length?consignmentSettlements.map(row=>'<tr><td><b>'+safeText(row.settlement_ref)+'</b><small style="display:block">'+safeText(row.business_date)+'</small></td><td>'+safeText(consignmentLots.find(lot=>lot.id===row.consignment_lot_id)?.lot_ref||row.consignment_lot_id)+'</td><td>'+safeText(row.farmer_name_snapshot)+'<small style="display:block">'+safeText(row.crop_name_snapshot)+'</small></td><td>'+viss(Number(row.settled_centi_pyitha))+' ပိဿာ</td><td>'+viss(Number(row.lot_after_centi_pyitha))+' ပိဿာ</td><td><b>'+signedMoney(Number(row.payable_kyat))+'</b></td><td><button class="btn" type="button" data-reprint-consignment-settlement="'+safeText(row.id)+'">ဘောင်ချာပြန်ထုတ်</button></td></tr>').join(''):'<tr><td colspan="7" class="consignment-empty">အပ်ပဲ ဖြတ်ငွေရှင်းမှတ်တမ်း မရှိသေးပါ</td></tr>';
 }
 function renderIntakeHistory(){
-  intakeHistoryBody.innerHTML=intakeAllocations.map(a=>'<tr><td><b>'+safeText(a.allocation_ref)+'</b><small style="display:block">'+safeText(a.accepted_business_date)+'</small></td><td>'+safeText(a.customer_name)+'<small style="display:block">'+safeText(a.crop_name)+'</small></td><td>'+viss(Number(a.net_centi_pyitha))+' ပိဿာ</td><td>'+viss(Number(a.sale_reserved_centi_pyitha))+' ပိဿာ<small style="display:block">'+(Number(a.sale_reserved_centi_pyitha)>0?'ငွေမရှင်းရသေး':'—')+'</small></td><td>'+viss(Number(a.consigned_centi_pyitha))+' ပိဿာ</td><td><button class="btn" data-print-intake="'+safeText(a.id)+'" type="button">လက်ခံစာပြန်ထုတ်</button>'+(Number(a.sale_reserved_centi_pyitha)>0?'<button class="btn" data-quote-intake="'+safeText(a.id)+'" type="button">ငွေရှင်းတွက်ကြည့်ရန်</button>':'')+'</td></tr>').join('')||'<tr><td colspan="6" class="consignment-empty">ခွဲထားသောစာရင်း မရှိသေးပါ</td></tr>';
-  intakeHistoryPage.textContent='စာမျက်နှာ '+mm(intakeHistoryPageIndex+1)+' / '+mm(Math.max(1,Math.ceil(intakeHistoryCount/INTAKE_HISTORY_PAGE_SIZE)))+' · စုစုပေါင်း '+mm(intakeHistoryCount);
-  intakeHistoryPrevious.disabled=!intakeModuleReady||intakeHistoryPageIndex<=0;
-  intakeHistoryNext.disabled=!intakeModuleReady||(intakeHistoryPageIndex+1)*INTAKE_HISTORY_PAGE_SIZE>=intakeHistoryCount;
-  intakeHistoryState.textContent=intakeModuleReady?'Server မှဖတ်ထားသောစာရင်း':'Database စောင့်နေသည်';
+  intakeHistoryBody.innerHTML = intakeAllocations.map(a => {
+    const net = Number(a.net_centi_pyitha || 0);
+    const sale = Number(a.sale_reserved_centi_pyitha || 0);
+    const consigned = Number(a.consigned_centi_pyitha || 0);
+
+    // Owner သာမြင်ရမည်။
+    // ငွေမရှင်းရသေး၊ အကုန်ရောင်းရန်သာရွေးထားသော record ကိုသာ
+    // ပြန်ဖွင့်နိုင်မည်။
+    const canReopenAllSale =
+      supabaseStaffMember?.role === 'owner' &&
+      a.sale_state === 'PENDING_SETTLEMENT' &&
+      sale === net &&
+      consigned === 0;
+
+    return `
+      <tr>
+        <td>
+          <b>${safeText(a.allocation_ref)}</b>
+          <small style="display:block">${safeText(a.accepted_business_date)}</small>
+        </td>
+        <td>
+          ${safeText(a.customer_name)}
+          <small style="display:block">${safeText(a.crop_name)}</small>
+        </td>
+        <td>${viss(net)} ပိဿာ</td>
+        <td>
+          ${viss(sale)} ပိဿာ
+          <small style="display:block">
+            ${sale > 0 ? (a.sale_state === 'PENDING_SETTLEMENT' ? 'ငွေမရှင်းရသေး' : 'ငွေရှင်းပြီး') : '—'}
+          </small>
+        </td>
+        <td>${viss(consigned)} ပိဿာ</td>
+        <td>
+          <button class="btn" data-print-intake="${safeText(a.id)}" type="button">
+            လက်ခံစာပြန်ထုတ်
+          </button>
+
+          ${sale > 0 ? `
+            <button class="btn" data-quote-intake="${safeText(a.id)}" type="button">
+              ငွေရှင်းတွက်ကြည့်ရန်
+            </button>
+          ` : ''}
+
+          ${canReopenAllSale ? `
+            <button class="btn" data-reopen-all-sale="${safeText(a.id)}" type="button">
+              ↶ ခွဲပုံပြင်ရန်
+            </button>
+          ` : ''}
+        </td>
+      </tr>
+    `;
+  }).join('') || `
+    <tr>
+      <td colspan="6" class="consignment-empty">ခွဲထားသောစာရင်း မရှိသေးပါ</td>
+    </tr>
+  `;
+
+  intakeHistoryPage.textContent =
+    'စာမျက်နှာ ' + mm(intakeHistoryPageIndex + 1) +
+    ' / ' + mm(Math.max(1, Math.ceil(intakeHistoryCount / INTAKE_HISTORY_PAGE_SIZE))) +
+    ' · စုစုပေါင်း ' + mm(intakeHistoryCount);
+
+  intakeHistoryPrevious.disabled = !intakeModuleReady || intakeHistoryPageIndex <= 0;
+  intakeHistoryNext.disabled =
+    !intakeModuleReady ||
+    (intakeHistoryPageIndex + 1) * INTAKE_HISTORY_PAGE_SIZE >= intakeHistoryCount;
+
+  intakeHistoryState.textContent =
+    intakeModuleReady ? 'Server မှဖတ်ထားသောစာရင်း' : 'Database စောင့်နေသည်';
+}
+  async function reopenAllSaleAllocation(a){
+  if (!a) return;
+
+  const sale = Number(a.sale_reserved_centi_pyitha || 0);
+  const net = Number(a.net_centi_pyitha || 0);
+
+  if (
+    supabaseStaffMember?.role !== 'owner' ||
+    a.sale_state !== 'PENDING_SETTLEMENT' ||
+    sale !== net ||
+    Number(a.consigned_centi_pyitha || 0) !== 0
+  ) {
+    liveMessage('ဤစာရင်းကို ပြန်ဖွင့်ခွင့်မရှိပါ');
+    return;
+  }
+
+  const reason = 'အကုန်ရောင်းရန် မှားရွေးထား၍ ရောင်း/အပ် ခွဲပုံပြန်သတ်မှတ်ရန်';
+
+  if (!confirm(
+    a.customer_name + ' ၏ ' + a.allocation_ref +
+    ' ကို ပြန်ဖွင့်မည်လား?\n\n' +
+    'ငွေရှင်း/Stock မတင်ရသေးသော အကုန်ရောင်းရန်ခွဲထားမှုကိုသာ ဖျက်ပြီး၊ ' +
+    'မူလ Batch ကို ပြန်ခွဲနိုင်အောင်လုပ်မည်။'
+  )) return;
+
+  const body = {
+    p_allocation_id: a.id,
+    p_reason: reason
+  };
+
+  const intent = 'reopen-all-sale.' + a.id;
+  const requestId = financeRequestId(intent, body);
+
+  try {
+    const { error } = await supabaseClient.rpc(
+      'reopen_all_sale_intake_allocation',
+      {
+        p_request_id: requestId,
+        ...body
+      }
+    );
+
+    if (error) throw error;
+
+    financeClearRequest(intent);
+    intakeAllocationByBatch.delete(a.batch_id);
+
+    // Database မှ စာရင်းအသစ်ပြန်ဖတ်
+    await loadConsignmentModule();
+
+    // မူလ Batch ကို ပြန်ရွေးပြီး အလျော့များကို မူလအတိုင်းပြန်ဖြည့်
+    consignmentBatchSelect.value = a.batch_id;
+    consignmentTarePerBag.dataset.batchId = '';
+    renderConsignmentBatchOptions();
+
+    consignmentLocation.value = a.location_id;
+    consignmentMoisture.value =
+      String(Number(a.moisture_centi_pyitha || 0) / 100);
+    consignmentWaste.value =
+      String(Number(a.waste_centi_pyitha || 0) / 100);
+
+    const bags = Math.max(1, Number(a.actual_bags || 1));
+    consignmentTarePerBag.value =
+      String(Number(a.tare_centi_pyitha || 0) / 100 / bags);
+
+    consignmentNote.value = a.notes || '';
+
+    // အသစ် ရောင်းရန်ပိဿာကို user ကိုယ်တိုင်ထည့်မည်။
+    intakeSaleWeight.value = '';
+
+    consignmentCalculation();
+    showView('weighing', 'consignment');
+
+    liveMessage(
+      '✓ မူလ Batch ကို ပြန်ဖွင့်ပြီးပါပြီ။ ရောင်းရန်ပိဿာအသစ် ထည့်ပြီး ပြန်သိမ်းပါ။'
+    );
+  } catch (error) {
+    liveMessage(cropOpsFriendlyError(error));
+  }
 }
 function updateConsignmentAccess(){
   let ready=activeStaffReady(),writer=canAcceptConsignment()&&intakeModuleReady&&!consignmentSaving;
@@ -2215,7 +2359,37 @@ function initializeConsignmentUi(){
   intakeConsignAll.onclick=()=>{intakeSaleWeight.value='0';pendingConsignmentAcceptance=null;consignmentCalculation()};
   intakeHistoryPrevious.onclick=()=>{if(intakeHistoryPageIndex>0){intakeHistoryPageIndex--;loadConsignmentModule().catch(()=>{})}};
   intakeHistoryNext.onclick=()=>{if((intakeHistoryPageIndex+1)*INTAKE_HISTORY_PAGE_SIZE<intakeHistoryCount){intakeHistoryPageIndex++;loadConsignmentModule().catch(()=>{})}};
-  intakeHistoryBody.onclick=event=>{let button=event.target.closest('[data-print-intake],[data-quote-intake]');if(!button||!activeStaffReady())return;let a=intakeAllocations.find(row=>row.id===(button.dataset.printIntake||button.dataset.quoteIntake));if(!a)return;if(button.dataset.printIntake)printIntakeAllocation(a);else openAllocatedSale(a).catch(error=>liveMessage(supabaseFriendlyError(error)))};
+  intakeHistoryBody.onclick = event => {
+  const button = event.target.closest(
+    '[data-print-intake],[data-quote-intake],[data-reopen-all-sale]'
+  );
+
+  if (!button || !activeStaffReady()) return;
+
+  const allocationId =
+    button.dataset.printIntake ||
+    button.dataset.quoteIntake ||
+    button.dataset.reopenAllSale;
+
+  const a = intakeAllocations.find(row => row.id === allocationId);
+  if (!a) return;
+
+  if (button.dataset.printIntake) {
+    printIntakeAllocation(a);
+    return;
+  }
+
+  if (button.dataset.quoteIntake) {
+    openAllocatedSale(a).catch(error => {
+      liveMessage(supabaseFriendlyError(error));
+    });
+    return;
+  }
+
+  if (button.dataset.reopenAllSale) {
+    reopenAllSaleAllocation(a);
+  }
+};
   consignmentLotBody.onclick=event=>{let button=event.target.closest('[data-settle-consignment]');if(!button)return;consignmentSettlementLot.value=button.dataset.settleConsignment;consignmentSettlementLot.dataset.activeLot='';renderConsignmentSettlementOptions();showView('weighing','consignment-settlement')};
   labourWeightBasis.onchange=()=>settlementCalculation();acceptConsignment.onclick=acceptSelectedConsignment;resetConsignmentUiForLogout();
 }
